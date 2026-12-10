@@ -39,3 +39,15 @@ Measured via `scripts/build-wasm.sh` (`cargo build --release --target wasm32-unk
 | `index.css` (Tailwind 4 + tokens) | 37.20 kB | **17.70 kB** | — | Self-hosted Inter + JetBrains Mono |
 | `engine.worker.js` | 113.41 kB | — | — | Dedicated Web Worker + Zod RPC |
 | `ff_wasm_bg.wasm` | 712.42 kB | **256.45 kB** | ≤ 1 MiB raw | Loaded lazily in `engine.worker.ts` |
+
+## Phase 5 — Media Pipeline (`apps/web/src/media/`)
+
+Measured on local Linux development hardware (`mediabunny` 1.66.6, `CustomSource` over `Blob`, `metadataOnly` sample-table demux + `normalizeSampleTable`):
+
+| Operation / Fixture | Measured | Budget | Notes |
+|---|---|---|---|
+| Demux + streaming mux (`h264_aac.mp4`, 60 v / 95 a) | **37.04 ms** | ≤ 5,000 ms (import→1st frame) | Full container parse + sample table + `StreamTarget` remux |
+| Demux + streaming mux (`hevc_aac.mov`, 60 v / 95 a) | **7.69 ms** | ≤ 5,000 ms | QuickTime `hvc1` + AAC |
+| Demux + streaming mux (`vfr_phone.mp4`, 75 v / 95 a) | **5.86 ms** | ≤ 5,000 ms | VFR 15→60 fps + B-frames |
+| Demux + streaming mux (`vp9_opus.webm`, 60 v / 101 a) | **14.80 ms** | ≤ 5,000 ms | WebM VP9 + Opus |
+| 200-step stress scrub (`media.bench.test.ts`) | **0 leaked frames** | ≤ 256 MiB (`FrameLruCache`) | Enforced `totalBytes ≤ 4 MiB` and `frameCount ≤ 12` in test; all evicted frames `close()`d |
