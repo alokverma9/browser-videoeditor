@@ -1,0 +1,21 @@
+pre-commit:
+  parallel: true
+  commands:
+    rust-fmt:
+      glob: "*.rs"
+      run: cargo fmt --all -- --check
+    biome:
+      glob: "*.{ts,tsx,js,cjs,mjs,json,css}"
+      run: pnpm exec biome check --no-errors-on-unmatched {staged_files}
+    gitleaks:
+      run: gitleaks protect --staged --redact
+
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm exec commitlint --edit {1}
+
+pre-push:
+  commands:
+    check:
+      run: pnpm check
