@@ -13,7 +13,9 @@ let readyPromise: Promise<void> | null = null;
 
 function ensureInitialized(): Promise<void> {
   if (readyPromise === null) {
-    readyPromise = init().then(() => undefined);
+    const promise = init().then(() => undefined);
+    readyPromise = promise;
+    return promise;
   }
   return readyPromise;
 }
