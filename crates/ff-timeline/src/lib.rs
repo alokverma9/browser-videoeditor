@@ -3,6 +3,7 @@
 
 pub mod fixed;
 pub mod id;
+pub mod invariants;
 pub mod limits;
 pub mod model;
 pub mod time;
