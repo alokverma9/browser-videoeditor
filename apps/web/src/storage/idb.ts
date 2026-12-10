@@ -367,6 +367,15 @@ export class StorageDb {
     await this.db.put("objects", record);
   }
 
+  async listObjectIndex(projectId: string): Promise<ObjectIndexRecord[]> {
+    const all = await this.db.getAll("objects");
+    return all.filter((r) => r.projectId === projectId);
+  }
+
+  async deleteObjectIndex(projectId: string, hash: string): Promise<void> {
+    await this.db.delete("objects", [projectId, hash]);
+  }
+
   async getWalMeta(projectId: string): Promise<WalMetaRecord | undefined> {
     return this.db.get("wal_meta", projectId);
   }

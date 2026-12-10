@@ -42,6 +42,8 @@ export interface ObjectStore {
   putObject(projectId: string, hash: string, bytes: Uint8Array): Promise<void>;
   getObject(projectId: string, hash: string): Promise<Uint8Array | null>;
   hasObject(projectId: string, hash: string): Promise<boolean>;
+  listObjects(projectId: string): Promise<string[]>;
+  deleteObject(projectId: string, hash: string): Promise<boolean>;
   writeWalEntry(projectId: string, seq: number, bytes: Uint8Array): Promise<void>;
   readWalEntry(projectId: string, seq: number): Promise<Uint8Array | null>;
   listWalEntries(projectId: string): Promise<number[]>;
@@ -162,6 +164,43 @@ export class OpfsObjectStore implements ObjectStore {
     ]);
     if (!shardDir) return false;
     return this.fileExists(shardDir, hex);
+  }
+
+  async listObjects(projectId: string): Promise<string[]> {
+    const objectsDir = await this.tryGetDir(["projects", projectId, "objects"]);
+    if (!objectsDir) return [];
+    const hashes: string[] = [];
+    for await (const [, aaHandle] of objectsDir.entries()) {
+      if (aaHandle.kind !== "directory") continue;
+      for await (const [, bbHandle] of aaHandle.entries()) {
+        if (bbHandle.kind !== "directory") continue;
+        for await (const [name, fileHandle] of bbHandle.entries()) {
+          if (fileHandle.kind === "file" && /^[0-9a-f]{64}$/.test(name)) {
+            hashes.push(`sha256:${name}`);
+          }
+        }
+      }
+    }
+    return hashes.sort();
+  }
+
+  async deleteObject(projectId: string, hash: string): Promise<boolean> {
+    const hex = parseSha256Hex(hash);
+    const shardDir = await this.tryGetDir([
+      "projects",
+      projectId,
+      "objects",
+      hex.slice(0, 2),
+      hex.slice(2, 4),
+    ]);
+    if (!shardDir) return false;
+    try {
+      await shardDir.removeEntry(hex);
+      return true;
+    } catch (err) {
+      if (isNotFoundError(err)) return false;
+      throw err;
+    }
   }
 
   async writeWalEntry(projectId: string, seq: number, bytes: Uint8Array): Promise<void> {
