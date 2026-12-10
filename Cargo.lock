@@ -347,6 +347,8 @@ version = "0.1.0"
 dependencies = [
  "ff-timeline",
  "ff-vcs",
+ "serde",
+ "serde_json",
  "wasm-bindgen",
 ]
 
