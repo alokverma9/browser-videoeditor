@@ -5,3 +5,6 @@ packages:
 allowBuilds:
   lefthook: true
   esbuild: true
+
+minimumReleaseAgeExclude:
+  - mediabunny@1.66.6
