@@ -16,8 +16,6 @@ pub struct Patch {
     pub ops: Vec<Op>,
     /// Pure inverse operations (applying these in order restores the prior state).
     pub inverse: Vec<Op>,
-    /// Canonical SHA-256 hash of the resulting [`Project`] state.
-    pub state_hash: ContentId,
     /// Canonical SHA-256 hash of the applied [`Op`] batch.
     pub ops_hash: ContentId,
 }
@@ -70,8 +68,6 @@ impl Engine {
             inverse.extend(seg);
         }
 
-        let state_hash =
-            hash_canonical(&next).map_err(|e| OpError::ArithmeticOverflow(e.to_string()))?;
         let ops_hash =
             hash_canonical(&batch).map_err(|e| OpError::ArithmeticOverflow(e.to_string()))?;
 
@@ -80,7 +76,6 @@ impl Engine {
         Ok(Patch {
             ops: batch,
             inverse,
-            state_hash,
             ops_hash,
         })
     }

@@ -1,0 +1,22 @@
+[package]
+name = "ff-timeline-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+ff-timeline = { path = "../crates/ff-timeline" }
+uuid = { version = "1.16", default-features = false }
+
+[[bin]]
+name = "apply_batch"
+path = "fuzz_targets/apply_batch.rs"
+test = false
+doc = false
+bench = false

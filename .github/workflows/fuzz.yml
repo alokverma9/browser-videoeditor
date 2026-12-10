@@ -1,0 +1,21 @@
+name: Fuzz (optional)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_total_time:
+        description: "Max fuzz time in seconds"
+        required: false
+        default: "300"
+
+jobs:
+  fuzz:
+    name: cargo-fuzz (apply_batch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+      - name: Run apply_batch fuzzer
+        run: cargo +nightly fuzz run apply_batch -- -max_total_time=${{ inputs.max_total_time }}

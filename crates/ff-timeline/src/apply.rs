@@ -256,7 +256,7 @@ fn apply_remove_track(
     }];
 
     for (i, item) in removed.items.into_iter().enumerate() {
-        inverse.push(reinsert_op(seq_id, removed.id, i, item));
+        push_reinsert_ops(seq_id, removed.id, i, item, &mut inverse);
     }
     Ok(inverse)
 }
@@ -312,15 +312,14 @@ fn apply_insert_clip(
             if index < track.items.len() {
                 let displaced = track.items.remove(index);
                 track.items.insert(index, clip);
-                Ok(vec![
-                    Op::RemoveItem {
-                        seq_id,
-                        track_id,
-                        item_id: clip_id,
-                        mode: RemoveMode::Ripple,
-                    },
-                    reinsert_op(seq_id, track_id, index, displaced),
-                ])
+                let mut inv = vec![Op::RemoveItem {
+                    seq_id,
+                    track_id,
+                    item_id: clip_id,
+                    mode: RemoveMode::Ripple,
+                }];
+                push_reinsert_ops(seq_id, track_id, index, displaced, &mut inv);
+                Ok(inv)
             } else {
                 track.items.insert(index, clip);
                 Ok(vec![Op::RemoveItem {
@@ -334,26 +333,70 @@ fn apply_insert_clip(
     }
 }
 
-fn reinsert_op(seq_id: SequenceId, track_id: TrackId, index: usize, item: Item) -> Op {
+fn push_reinsert_ops(
+    seq_id: SequenceId,
+    track_id: TrackId,
+    index: usize,
+    item: Item,
+    out: &mut Vec<Op>,
+) {
     match item {
-        Item::Clip(c) => Op::InsertClip {
-            seq_id,
-            track_id,
-            index,
-            clip_id: c.id,
-            asset_id: c.asset_id,
-            source_range: c.source_range,
-            duration: c.duration,
-            mode: InsertMode::Insert,
-        },
-        Item::Gap(g) => Op::InsertGap {
+        Item::Clip(c) => {
+            let clip_id = c.id;
+            let props = c.props;
+            out.push(Op::InsertClip {
+                seq_id,
+                track_id,
+                index,
+                clip_id,
+                asset_id: c.asset_id,
+                source_range: c.source_range,
+                duration: c.duration,
+                mode: InsertMode::Insert,
+            });
+            let defaults = ClipProps::default();
+            if props.opacity != defaults.opacity {
+                out.push(Op::SetProp {
+                    target: PropTarget::Clip {
+                        seq_id,
+                        track_id,
+                        item_id: clip_id,
+                    },
+                    path: PropPath::Opacity,
+                    value: PropValue::Ppm(props.opacity),
+                });
+            }
+            if props.gain != defaults.gain {
+                out.push(Op::SetGain {
+                    target: GainTarget::Clip {
+                        seq_id,
+                        track_id,
+                        item_id: clip_id,
+                    },
+                    gain: props.gain,
+                });
+            }
+            for eff in props.effects {
+                out.push(Op::AddEffect {
+                    target: EffectTarget::Clip {
+                        seq_id,
+                        track_id,
+                        item_id: clip_id,
+                    },
+                    effect_id: eff.id,
+                    kind: eff.kind,
+                    params: eff.params,
+                });
+            }
+        }
+        Item::Gap(g) => out.push(Op::InsertGap {
             seq_id,
             track_id,
             index,
             gap_id: g.id,
             duration: g.duration,
-        },
-        Item::Caption(c) => Op::AddCaption {
+        }),
+        Item::Caption(c) => out.push(Op::AddCaption {
             seq_id,
             track_id,
             index,
@@ -362,7 +405,7 @@ fn reinsert_op(seq_id: SequenceId, track_id: TrackId, index: usize, item: Item) 
             duration: c.duration,
             text: c.text,
             style_ref: c.style_ref,
-        },
+        }),
     }
 }
 
@@ -418,7 +461,11 @@ fn apply_remove_item(
     let index = find_item_pos(track, item_id)?;
     let removed = track.items.remove(index);
     match mode {
-        RemoveMode::Ripple => Ok(vec![reinsert_op(seq_id, track_id, index, removed)]),
+        RemoveMode::Ripple => {
+            let mut inv = Vec::new();
+            push_reinsert_ops(seq_id, track_id, index, removed, &mut inv);
+            Ok(inv)
+        }
         RemoveMode::Lift => {
             let dur = removed.duration();
             let gap_id = item_id;
@@ -429,15 +476,14 @@ fn apply_remove_item(
                     duration: dur,
                 }),
             );
-            Ok(vec![
-                Op::RemoveItem {
-                    seq_id,
-                    track_id,
-                    item_id: gap_id,
-                    mode: RemoveMode::Ripple,
-                },
-                reinsert_op(seq_id, track_id, index, removed),
-            ])
+            let mut inv = vec![Op::RemoveItem {
+                seq_id,
+                track_id,
+                item_id: gap_id,
+                mode: RemoveMode::Ripple,
+            }];
+            push_reinsert_ops(seq_id, track_id, index, removed, &mut inv);
+            Ok(inv)
         }
     }
 }
@@ -1088,7 +1134,7 @@ fn apply_delete_sequence(project: &mut Project, seq_id: SequenceId) -> Result<Ve
             index: idx,
         });
         for (i, item) in track.items.into_iter().enumerate() {
-            inv.push(reinsert_op(seq_id, track_id, i, item));
+            push_reinsert_ops(seq_id, track_id, i, item, &mut inv);
         }
     }
     Ok(inv)

@@ -76,7 +76,6 @@ impl History {
             let mut combined_inv = patch.inverse.clone();
             combined_inv.extend(std::mem::take(&mut last.patch.inverse));
             last.patch.inverse = combined_inv;
-            last.patch.state_hash = patch.state_hash.clone();
             last.patch.ops_hash = hash_canonical(&last.patch.ops)
                 .map_err(|e| OpError::ArithmeticOverflow(e.to_string()))?;
             return Ok(patch);

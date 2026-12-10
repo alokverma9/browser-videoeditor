@@ -78,8 +78,8 @@ fn base_project() -> (Project, SequenceId, TrackId, AssetId) {
 fn assert_inverse_restores(engine: &mut Engine, ops: Vec<Op>) {
     let before = engine.state_hash().unwrap();
     let patch = engine.apply(ops).unwrap();
-    let inv_patch = engine.apply(patch.inverse).unwrap();
-    assert_eq!(inv_patch.state_hash, before);
+    engine.apply(patch.inverse).unwrap();
+    assert_eq!(engine.state_hash().unwrap(), before);
 }
 
 #[test]
@@ -445,8 +445,11 @@ fn replay_determinism_produces_identical_state_hash() {
     let p1 = e1.apply(batch).unwrap();
     let p2 = e2.apply(replayed).unwrap();
     assert_eq!(p1.ops_hash, p2.ops_hash);
-    assert_eq!(p1.state_hash, p2.state_hash);
-    assert_eq!(hash_canonical(e1.project()).unwrap(), p1.state_hash);
+    assert_eq!(e1.state_hash().unwrap(), e2.state_hash().unwrap());
+    assert_eq!(
+        hash_canonical(e1.project()).unwrap(),
+        e1.state_hash().unwrap()
+    );
 }
 
 #[test]

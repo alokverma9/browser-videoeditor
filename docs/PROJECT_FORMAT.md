@@ -85,3 +85,32 @@ Every transaction, migration, and import rejects the entire operation if any inv
 - `CURRENT_SCHEMA_VERSION = 1` (fixture: `fixtures/schema/v1/timeline-project.json`).
 - `ff_timeline::migrate::read_project` enforces byte size and JSON nesting limits, validates `schema_version`, upgrades `v1 -> v2 -> ... -> vN` in memory, and runs `validate_invariants`.
 - Documents with `schema_version == 0` or `schema_version > CURRENT_SCHEMA_VERSION` are rejected with `MigrateError::UnsupportedVersion`.
+
+## Appendix A — `OpError` taxonomy (`ff_timeline::error`)
+
+Every failed transaction returns an `OpError` with a stable machine-readable code (`OpError::code()`):
+
+| Code | Variant | Meaning |
+|---|---|---|
+| `OP_EMPTY_BATCH` | `EmptyBatch` | Op batch is empty |
+| `OP_SEQUENCE_NOT_FOUND` | `SequenceNotFound` | Target sequence does not exist |
+| `OP_SEQUENCE_ALREADY_EXISTS` | `SequenceAlreadyExists` | Sequence ID already exists |
+| `OP_TRACK_NOT_FOUND` | `TrackNotFound` | Target track does not exist |
+| `OP_TRACK_ALREADY_EXISTS` | `TrackAlreadyExists` | Track ID already exists |
+| `OP_TRACK_KIND_MISMATCH` | `TrackKindMismatch` | Track kind incompatible with op |
+| `OP_ITEM_NOT_FOUND` | `ItemNotFound` | Target item does not exist on track |
+| `OP_ITEM_ALREADY_EXISTS` | `ItemAlreadyExists` | Item ID already exists on track |
+| `OP_INDEX_OUT_OF_BOUNDS` | `IndexOutOfBounds` | Insertion/roll index out of range |
+| `OP_INVALID_DURATION` | `InvalidDuration` | Non-positive or invalid duration |
+| `OP_INVALID_SPLIT_POINT` | `InvalidSplitPoint` | Split tick outside `(0, duration)` |
+| `OP_CANNOT_MERGE` | `CannotMerge` | Items not adjacent or not contiguous in same source |
+| `OP_SOURCE_OUT_OF_BOUNDS` | `SourceOutOfBounds` | Trim/slip exceeds source bounds |
+| `OP_EFFECT_NOT_FOUND` | `EffectNotFound` | Target effect not found on clip |
+| `OP_EFFECT_ALREADY_EXISTS` | `EffectAlreadyExists` | Effect ID already exists on clip |
+| `OP_CAPTION_NOT_FOUND` | `CaptionNotFound` | Target caption not found on track |
+| `OP_CAPTION_ALREADY_EXISTS` | `CaptionAlreadyExists` | Caption/item ID already exists |
+| `OP_TRANSITION_NOT_ADJACENT` | `TransitionNotAdjacent` | Transition items are not adjacent |
+| `OP_INVALID_PROP_TARGET` | `InvalidPropTarget` | Property path incompatible with target |
+| `OP_INVALID_PROP_VALUE` | `InvalidPropValue` | Property value type/range mismatch |
+| `OP_ARITHMETIC_OVERFLOW` | `ArithmeticOverflow` | Checked tick/fixed-point arithmetic overflow |
+| `OP_INVARIANT_VIOLATION` | `InvariantViolation` | Resulting state failed model invariants |
