@@ -337,7 +337,11 @@ dependencies = [
 name = "ff-vcs"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "ff-timeline",
+ "proptest",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 
