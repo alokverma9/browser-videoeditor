@@ -26,7 +26,27 @@ export const COPY = {
     loadingEngine: "Starting engine…",
     engineReady: "Engine ready",
     savedLocal: "In-memory session",
+    saved: "Saved · {time} ago",
+    saving: "Saving…",
+    readOnly: "This project is open in another tab. You can look, but not edit.",
+    takeOver: "Edit here instead",
     offline: "Offline — changes are saved on this device.",
+  },
+  dlg: {
+    deleteProject: {
+      title: "Delete “{name}”?",
+      body: "This removes the project from this device. Your original video files are not touched.",
+      confirm: "Delete project",
+    },
+    takeOver: {
+      title: "Edit in this tab?",
+      body: "The other tab will become read-only. Unsaved changes there are already stored.",
+    },
+    storageWarn: {
+      title: "Browser storage can be cleared",
+      body: "Projects are stored in your browser. Clearing site data removes them. We recommend turning on folder backup.",
+      cta: "Choose backup folder",
+    },
   },
   empty: {
     projects: "No projects yet. Create one, or import footage to get started.",
@@ -45,5 +65,11 @@ export const COPY = {
   },
   errors: {
     unknown: "Something went wrong. Your project is safe. Copy diagnostics to report it.",
+    storageFull:
+      "There isn’t enough browser storage for this. Free up space or choose a smaller project.",
+    storageWrite:
+      "Couldn’t save your latest changes. Your project is still open — export a backup now.",
+    locked: "This project is being edited in another tab.",
+    assetMissing: "“{name}” can’t be found. It may have been moved or renamed.",
   },
 } as const;
