@@ -11,8 +11,8 @@
 
 | Milestone | Scope | Status |
 |---|---|---|
-| Phase 0 | Foundation: repo, tooling, Docker, CI | In progress |
-| `v0.7.0` | Local editor MVP (timeline, media, WebGPU preview, H.264/AAC export) | Planned |
+| Phase 0 | Foundation: repo, tooling, Docker, CI | Done |
+| `v0.7.0` | Local editor MVP (timeline, media, WebGPU preview, H.264/AAC export) | Ready (Phase 7 complete) |
 | `v0.9.0` | Version control: commits, branches, visual compare | Planned |
 | `v0.11.0` | AI assistant (approval-gated commands, BYOK + local Whisper) | Planned |
 | `v0.12.0` | Three-way timeline merge & conflict UI | Planned |

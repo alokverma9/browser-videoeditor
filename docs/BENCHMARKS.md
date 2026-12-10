@@ -62,3 +62,13 @@ Measured on local Linux development hardware (`timeline.bench.test.ts`, `audio.t
 | 4-track timeline eval + 128-sample audio mix (`avg`) | **0.108 ms** | ≤ 41.67 ms (≥ 24 fps) | 4 video tracks + stereo PCM block mix |
 | `AudioMasterClock` 60 s drift (`48 kHz`, `128` samples) | **< 0.1 ms** | — | Integer sample-to-tick clock (`22,500` quanta) |
 | Editor shell bundle (`index.js`) | 469.01 kB (**141.84 kB gz**) | ≤ 450 KB gz | Includes WebGPU compositor, AudioWorklet, timeline, inspector |
+
+## Phase 7 — Export Pipeline (`apps/web/src/export/`)
+
+Measured on local Linux development hardware (`export.bench.test.ts` and `parity.test.ts`):
+
+| Metric | Measured | Budget | Notes |
+|---|---|---|---|
+| Export pipeline throughput (`6s @ 30fps`, 180 frames + 48 kHz stereo audio + fragmented MP4 mux) | **35.43 ms** (**169.4× realtime**) | ≥ 1× realtime | Frame eval + `mixAudioBlock` + `StreamingMp4Muxer` (`StreamTarget`, zero whole-file RAM buffer) |
+| Preview vs export frame parity (`compareRgbaFrames`) | **≤ 2 / 255** | ≤ 6 / 255 | Shared `WebGpuCompositor` + `evaluateFrameAtTick` |
+| A/V sync offset (`measureAvSyncOffsetFrames`, start/middle/end) | **0.00 frames** | ≤ ±1 frame | Deterministic `computeFrameTick` + `ticksToSamples` |
