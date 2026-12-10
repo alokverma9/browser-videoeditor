@@ -71,5 +71,9 @@ export const COPY = {
       "Couldn’t save your latest changes. Your project is still open — export a backup now.",
     locked: "This project is being edited in another tab.",
     assetMissing: "“{name}” can’t be found. It may have been moved or renamed.",
+    gpuUnavailable:
+      "Your graphics setup doesn’t support WebGPU, which FrameForge needs for preview.",
+    gpuUnavailableAction: "See requirements",
+    opInvalid: "That edit isn’t possible here. Nothing was changed.",
   },
 } as const;

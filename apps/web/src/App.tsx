@@ -3,6 +3,7 @@ import { EditorShell } from "./app/EditorShell.js";
 import { ErrorBoundary } from "./app/ErrorBoundary.js";
 import { UnsupportedScreen } from "./app/UnsupportedScreen.js";
 import { getEngineClient } from "./engine/engine-client.js";
+import { GpuTestHarness } from "./gpu/GpuTestHarness.js";
 import { checkBrowserCapabilities } from "./lib/capabilities.js";
 
 const MIN_EDITOR_WIDTH = 1024;
@@ -32,7 +33,7 @@ export function App() {
   const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
 
   useEffect(() => {
-    if (!capabilities.canRunEngine || !isDesktop || pathname === "/unsupported") {
+    if (!capabilities.canRunEditor || !isDesktop || pathname === "/unsupported") {
       return;
     }
     void getEngineClient()
@@ -40,11 +41,13 @@ export function App() {
       .catch(() => {
         // Errors are surfaced through useProjectStore.lastError
       });
-  }, [capabilities.canRunEngine, isDesktop, pathname]);
+  }, [capabilities.canRunEditor, isDesktop, pathname]);
 
   return (
     <ErrorBoundary>
-      {!capabilities.canRunEngine || pathname === "/unsupported" ? (
+      {pathname === "/__gpu-test" ? (
+        <GpuTestHarness />
+      ) : !capabilities.canRunEditor || pathname === "/unsupported" ? (
         <UnsupportedScreen mode="browser" missingFeatures={capabilities.missingFeatures} />
       ) : !isDesktop ? (
         <UnsupportedScreen mode="desktop" />

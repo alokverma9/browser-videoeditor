@@ -9,6 +9,9 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 1440, height: 900 },
+    launchOptions: {
+      args: ["--enable-unsafe-webgpu", "--use-gl=angle", "--use-angle=swiftshader"],
+    },
   },
   webServer: {
     command: "pnpm build && pnpm preview --host 127.0.0.1 --port 4173 --strictPort",

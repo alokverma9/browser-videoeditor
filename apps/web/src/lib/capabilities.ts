@@ -6,6 +6,8 @@ export interface BrowserCapabilities {
   crossOriginIsolated: boolean;
   /** Minimum requirements for the Phase 3 WASM engine shell. */
   canRunEngine: boolean;
+  /** Full editor requirements (WASM + Workers + WebGPU). */
+  canRunEditor: boolean;
   /** Missing feature names for diagnostics and unsupported screens. */
   missingFeatures: string[];
 }
@@ -35,6 +37,7 @@ export function checkBrowserCapabilities(): BrowserCapabilities {
     webGpu,
     crossOriginIsolated,
     canRunEngine: wasm && worker,
+    canRunEditor: wasm && worker && webGpu,
     missingFeatures,
   };
 }
