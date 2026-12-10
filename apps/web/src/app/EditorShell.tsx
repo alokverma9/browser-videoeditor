@@ -1,5 +1,5 @@
-import { Activity, Copy, FolderPlus, Plus, Redo2, Undo2 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { Activity, Copy, FolderPlus, Plus, Redo2, ShieldAlert, Undo2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { COPY } from "../content/en.js";
 import { getEngineClient } from "../engine/engine-client.js";
 import {
@@ -17,9 +17,16 @@ import {
 } from "../engine/store.js";
 import { checkBrowserCapabilities } from "../lib/capabilities.js";
 import { buildDiagnosticsBundle } from "../lib/diagnostics.js";
+import type { AutosaveSnapshot } from "../storage/autosave.js";
+import type { ProjectRecord } from "../storage/idb.js";
+import type { LockMode } from "../storage/lock.js";
+import { PersistenceSession } from "../storage/session.js";
 import { Button } from "../ui/Button.js";
 import { Panel } from "../ui/Panel.js";
+import { ProjectLibrary } from "../ui/ProjectLibrary.js";
+import { ReadOnlyBanner } from "../ui/ReadOnlyBanner.js";
 import { ResizableSplitter } from "../ui/ResizableSplit.js";
+import { StorageStatusChip } from "../ui/StorageStatusChip.js";
 
 /**
  * Generates a deterministic-format UUIDv7-compatible ID using `crypto.randomUUID()`
@@ -53,23 +60,77 @@ export function EditorShell() {
   const [showDiagnostics, setShowDiagnostics] = useState(false);
   const [copiedDiag, setCopiedDiag] = useState(false);
 
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [lockMode, setLockMode] = useState<LockMode>("acquiring");
+  const [safeMode, setSafeMode] = useState(false);
+  const [autosave, setAutosave] = useState<AutosaveSnapshot>({
+    state: "idle",
+    lastSavedAt: null,
+    consecutiveFailures: 0,
+    lastError: null,
+    pendingCount: 0,
+  });
+
+  const sessionRef = useRef<PersistenceSession | null>(null);
+
+  useEffect(() => {
+    if (status !== "ready" || sessionRef.current) return;
+    const session = new PersistenceSession({
+      onProjectsChange: (list) => setProjects(list),
+      onActiveProjectChange: (id) => setActiveProjectId(id),
+      onLockModeChange: (mode) => setLockMode(mode),
+      onAutosaveChange: (snap) => setAutosave(snap),
+      onSafeModeChange: (safe) => setSafeMode(safe),
+    });
+    sessionRef.current = session;
+    void session
+      .init()
+      .catch((err) => {
+        setProjectsError(err instanceof Error ? err.message : String(err));
+      })
+      .finally(() => setProjectsLoading(false));
+
+    const handleCleanExit = () => {
+      void session.markCleanExit();
+    };
+    window.addEventListener("pagehide", handleCleanExit);
+    window.addEventListener("beforeunload", handleCleanExit);
+    return () => {
+      window.removeEventListener("pagehide", handleCleanExit);
+      window.removeEventListener("beforeunload", handleCleanExit);
+    };
+  }, [status]);
+
   const capabilities = checkBrowserCapabilities();
 
-  const handleCreateProject = useCallback(async () => {
-    const client = getEngineClient();
-    const projectId = mintUuidV7();
-    await client.createEmpty(projectId, "Untitled Project");
-    setAnnouncement("Created in-memory project Untitled Project.");
-  }, []);
+  const handleCreateProject = useCallback(
+    async (customName?: string) => {
+      const projectId = mintUuidV7();
+      const name =
+        customName ??
+        (projects.length === 0 ? "Untitled Project" : `Untitled Project ${projects.length + 1}`);
+      if (sessionRef.current) {
+        await sessionRef.current.createProject(projectId, name);
+      } else {
+        await getEngineClient().createEmpty(projectId, name);
+      }
+      setAnnouncement(`Created project ${name}.`);
+    },
+    [projects.length],
+  );
 
   const handleAddSequence = useCallback(async () => {
+    if (lockMode === "read-only") return;
     const client = getEngineClient();
     const seqId = mintUuidV7();
     const trackId = mintUuidV7();
     const gapId = mintUuidV7();
-    await client.dispatch([
+    const ops = [
       {
-        op: "create_sequence",
+        op: "create_sequence" as const,
         seq_id: seqId,
         settings: {
           name: `Sequence ${sequences.length + 1}`,
@@ -79,24 +140,28 @@ export function EditorShell() {
         },
       },
       {
-        op: "add_track",
+        op: "add_track" as const,
         seq_id: seqId,
         track_id: trackId,
-        kind: "video",
+        kind: "video" as const,
         name: "V1",
         index: 0,
       },
       {
-        op: "insert_gap",
+        op: "insert_gap" as const,
         seq_id: seqId,
         track_id: trackId,
         index: 0,
         gap_id: gapId,
         duration: 705_600_000,
       },
-    ]);
+    ];
+    const patch = await client.dispatch(ops);
+    if (patch.opsHash) {
+      sessionRef.current?.recordEdit(ops, patch.opsHash);
+    }
     setAnnouncement(`Added Sequence ${sequences.length + 1} with track V1.`);
-  }, [sequences.length]);
+  }, [lockMode, sequences.length]);
 
   const handleUndo = useCallback(async () => {
     await getEngineClient().undo();
@@ -145,6 +210,16 @@ export function EditorShell() {
         </div>
 
         <div className="flex items-center gap-2">
+          <StorageStatusChip autosave={autosave} />
+          {safeMode && (
+            <span
+              data-testid="safe-mode-badge"
+              className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning"
+            >
+              <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+              Safe mode
+            </span>
+          )}
           <Button
             variant="primary"
             onClick={() => void handleCreateProject()}
@@ -157,7 +232,7 @@ export function EditorShell() {
           <Button
             variant="secondary"
             onClick={() => void handleAddSequence()}
-            disabled={view === null}
+            disabled={view === null || lockMode === "read-only"}
             data-testid="btn-add-sequence"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -168,7 +243,7 @@ export function EditorShell() {
             aria-label={COPY.action.undo}
             title={COPY.action.undo}
             onClick={() => void handleUndo()}
-            disabled={!canUndo}
+            disabled={!canUndo || lockMode === "read-only"}
             data-testid="btn-undo"
           >
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -178,7 +253,7 @@ export function EditorShell() {
             aria-label={COPY.action.redo}
             title={COPY.action.redo}
             onClick={() => void handleRedo()}
-            disabled={!canRedo}
+            disabled={!canRedo || lockMode === "read-only"}
             data-testid="btn-redo"
           >
             <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -195,6 +270,10 @@ export function EditorShell() {
         </div>
       </header>
 
+      {lockMode === "read-only" && activeProjectId !== null && (
+        <ReadOnlyBanner onTakeOver={() => sessionRef.current?.takeOverLock()} />
+      )}
+
       {lastError !== null && (
         <div
           role="alert"
@@ -208,14 +287,26 @@ export function EditorShell() {
 
       {/* Main 3-column workspace */}
       <main className="flex-1 min-h-0 flex p-2 gap-1">
-        {/* Left panel: Assets / AI */}
+        {/* Left panel: Projects & Assets */}
         <Panel
           label="Assets and assistant"
           style={{ width: `${leftWidthPct}%` }}
-          className="shrink-0 p-3 gap-3"
+          className="shrink-0 p-3 gap-4 overflow-y-auto"
         >
-          <h2 className="text-xs font-medium text-ink-muted">Assets</h2>
-          <p className="text-xs text-ink-subtle">{COPY.empty.assets}</p>
+          <ProjectLibrary
+            projects={projects}
+            activeProjectId={activeProjectId}
+            loading={projectsLoading}
+            error={projectsError}
+            onSelect={(id) => void sessionRef.current?.openProject(id)}
+            onCreate={(name) => handleCreateProject(name)}
+            onRename={(id, newName) => sessionRef.current?.renameProject(id, newName)}
+            onDelete={(id) => sessionRef.current?.deleteProject(id)}
+          />
+          <div className="border-t border-hairline pt-3 flex flex-col gap-2">
+            <h2 className="text-xs font-medium text-ink-muted">Assets</h2>
+            <p className="text-xs text-ink-subtle">{COPY.empty.assets}</p>
+          </div>
         </Panel>
 
         <ResizableSplitter
