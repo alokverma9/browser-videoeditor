@@ -51,3 +51,14 @@ Measured on local Linux development hardware (`mediabunny` 1.66.6, `CustomSource
 | Demux + streaming mux (`vfr_phone.mp4`, 75 v / 95 a) | **5.86 ms** | ≤ 5,000 ms | VFR 15→60 fps + B-frames |
 | Demux + streaming mux (`vp9_opus.webm`, 60 v / 101 a) | **14.80 ms** | ≤ 5,000 ms | WebM VP9 + Opus |
 | 200-step stress scrub (`media.bench.test.ts`) | **0 leaked frames** | ≤ 256 MiB (`FrameLruCache`) | Enforced `totalBytes ≤ 4 MiB` and `frameCount ≤ 12` in test; all evicted frames `close()`d |
+
+## Phase 6 — Compositor, Audio Clock & Timeline UI
+
+Measured on local Linux development hardware (`timeline.bench.test.ts`, `audio.test.ts`, and `vite build`):
+
+| Metric | Measured | Budget | Notes |
+|---|---|---|---|
+| 500-item clip drag frame math (`p95`) | **0.211 ms** | ≤ 16 ms | Binary-search virtualization + ruler + snap + frame eval (`100` trials) |
+| 4-track timeline eval + 128-sample audio mix (`avg`) | **0.108 ms** | ≤ 41.67 ms (≥ 24 fps) | 4 video tracks + stereo PCM block mix |
+| `AudioMasterClock` 60 s drift (`48 kHz`, `128` samples) | **< 0.1 ms** | — | Integer sample-to-tick clock (`22,500` quanta) |
+| Editor shell bundle (`index.js`) | 469.01 kB (**141.84 kB gz**) | ≤ 450 KB gz | Includes WebGPU compositor, AudioWorklet, timeline, inspector |
