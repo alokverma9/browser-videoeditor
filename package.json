@@ -9,9 +9,14 @@
   },
   "scripts": {
     "build:wasm": "bash scripts/build-wasm.sh",
-    "lint": "pnpm -r --if-present lint",
+    "lint": "biome check . && pnpm -r --if-present lint",
+    "lint:fix": "biome check --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "check": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo nextest run --workspace"
+    "check": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo nextest run --workspace && pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "typescript": "^7.0.2"
   }
 }

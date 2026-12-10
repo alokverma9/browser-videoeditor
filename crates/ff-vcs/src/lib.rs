@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Content-addressed version control core for FrameForge timelines.
+//! Content-addressed version control core for `FrameForge` timelines.
 
 /// Returns the crate version string.
 #[must_use]
@@ -13,6 +13,6 @@ mod tests {
 
     #[test]
     fn version_is_non_empty() {
-        assert!(!version().is_empty());
+        assert_ne!(version(), "");
     }
 }

@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! WebAssembly facade for the FrameForge engine.
+//! WebAssembly facade for the `FrameForge` engine.
 
 use wasm_bindgen::prelude::wasm_bindgen;
 

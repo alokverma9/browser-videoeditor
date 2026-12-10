@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Deterministic timeline model, edit operations, and history for FrameForge.
+//! Deterministic timeline model, edit operations, and history for `FrameForge`.
 
 /// Returns the crate version string.
 #[must_use]
@@ -13,6 +13,6 @@ mod tests {
 
     #[test]
     fn version_is_non_empty() {
-        assert!(!version().is_empty());
+        assert_ne!(version(), "");
     }
 }
