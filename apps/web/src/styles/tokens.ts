@@ -24,4 +24,8 @@ export const DESIGN_TOKENS = {
   warning: "#E5B23A",
   danger: "#F0566A",
   info: "#4C9AFF",
+  clipVideo: "#3B6FD4",
+  clipAudio: "#2F9E8F",
+  clipCaption: "#C48A2C",
+  clipEffect: "#8A5CC4",
 } as const;
