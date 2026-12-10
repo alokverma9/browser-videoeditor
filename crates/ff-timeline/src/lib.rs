@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 //! Deterministic timeline model, edit operations, and history for `FrameForge`.
 
+pub mod time;
+
 /// Returns the crate version string.
 #[must_use]
 pub const fn version() -> &'static str {

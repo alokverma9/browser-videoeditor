@@ -8,7 +8,12 @@ publish = false
 description = "Deterministic timeline model, edit operations, and history for FrameForge"
 
 [dependencies]
+serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+proptest = "1.6"
 
 [lints]
 workspace = true
