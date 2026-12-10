@@ -1,0 +1,47 @@
+{
+  "description": "Golden RFC 8785 JCS + SHA-256 vectors for FrameForge (pinned in Phase 1; do not change without A2 + migration).",
+  "vectors": [
+    {
+      "name": "empty_object",
+      "input": {},
+      "canonical": "{}",
+      "sha256": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "key_sorting_and_nested",
+      "input": {
+        "z": 1,
+        "a": { "d": true, "b": "hi" },
+        "m": [3, 2, 1]
+      },
+      "canonical": "{\"a\":{\"b\":\"hi\",\"d\":true},\"m\":[3,2,1],\"z\":1}",
+      "sha256": "sha256:dbb641a3ab39dd811b617658efa61012efc10057064692e3139d4a04ef500a7c"
+    },
+    {
+      "name": "unicode_and_escaping",
+      "input": {
+        "quote": "a\"b\\c",
+        "emoji": "🎬",
+        "control": "\n\t"
+      },
+      "canonical": "{\"control\":\"\\n\\t\",\"emoji\":\"🎬\",\"quote\":\"a\\\"b\\\\c\"}",
+      "sha256": "sha256:05d691bbcdd30dc2e3ac30bc9bb1d32f7cecd05a558eb7d1e58e4e6f96ccf508"
+    },
+    {
+      "name": "minimal_project_v1",
+      "input": {
+        "schema_version": 1,
+        "id": "01936b8a-7c20-7000-8000-000000000001",
+        "name": "Golden",
+        "assets": {},
+        "sequences": [],
+        "settings": {
+          "default_sequence_id": null,
+          "audio_sample_rate": 48000
+        }
+      },
+      "canonical": "{\"assets\":{},\"id\":\"01936b8a-7c20-7000-8000-000000000001\",\"name\":\"Golden\",\"schema_version\":1,\"sequences\":[],\"settings\":{\"audio_sample_rate\":48000,\"default_sequence_id\":null}}",
+      "sha256": "sha256:b9321a321e9a6672111e81d65f3ed68928b523096d201df67462ba0aa9c100b1"
+    }
+  ]
+}
