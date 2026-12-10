@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+@theme {
+  --color-canvas: #0b0d10;
+  --color-surface-1: #12151a;
+  --color-surface-2: #181c22;
+  --color-surface-3: #20252d;
+  --color-hairline: #2a303a;
+  --color-hairline-strong: #3a424e;
+  --color-ink: #e8ebf0;
+  --color-ink-muted: #aab2bf;
+  --color-ink-subtle: #7a8494;
+  --color-ink-disabled: #525b69;
+  --color-primary: #ff7a1a;
+  --color-primary-hover: #ff8f3d;
+  --color-primary-pressed: #e8650a;
+  --color-on-primary: #140a02;
+  --color-ai: #9b8cff;
+  --color-ai-surface: #1b1833;
+  --color-playhead: #ff4d5e;
+  --color-success: #3fb67a;
+  --color-warning: #e5b23a;
+  --color-danger: #f0566a;
+  --color-info: #4c9aff;
+  --color-clip-video: #3b6fd4;
+  --color-clip-audio: #2f9e8f;
+  --color-clip-caption: #c48a2c;
+  --color-clip-effect: #8a5cc4;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms;
+      animation-iteration-count: 1;
+      transition-duration: 0.01ms;
+      scroll-behavior: auto;
+    }
+  }
+}
