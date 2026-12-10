@@ -100,14 +100,14 @@ IndexedDB (via `idb`) for indexes/refs/metadata; **OPFS** for objects, WAL, prox
 
 | Tool | Version | Verified on |
 |---|---|---|
-| Rust toolchain | TBD | TBD |
-| wasm-bindgen / binaryen | TBD | TBD |
-| Node.js / pnpm | TBD | TBD |
-| TypeScript / Vite / React | TBD | TBD |
-| Tailwind / Zustand / Zod | TBD | TBD |
-| Hono / Drizzle / Better Auth | TBD | TBD |
-| PostgreSQL image / MinIO image (pinned by digest) | TBD | TBD |
-| Playwright / Vitest / Biome | TBD | TBD |
+| Rust toolchain | `1.99.1` (`edition = "2024"`, `wasm32-unknown-unknown`) | 2026-12-10 |
+| wasm-bindgen / binaryen | `wasm-bindgen 0.2.130` / `wasm-opt 120` | 2026-12-10 |
+| Node.js / pnpm | `Node 24.22.1` / `pnpm 12.21.0` | 2026-12-10 |
+| TypeScript / Vite / React | `TypeScript 7.0.2` / `Vite 8.4.2` / `React 19.2.4` | 2026-12-10 |
+| Tailwind / Zustand / Zod | `tailwindcss 4.3.5` / `zustand 5.1.0` / `zod 4.6.7` | 2026-12-10 |
+| Hono / Drizzle / Better Auth | `hono 5.0.1` / `drizzle-orm 0.45.4` / `better-auth 1.7.30` | 2026-12-10 |
+| PostgreSQL image / MinIO image (pinned by digest) | `postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0` / `cgr.dev/chainguard/minio:latest@sha256:f0c756e741c11dc1f85618403c28c39915cd5618ce41437aac80dfdfc4579d6d` / `pgsty/mc:latest@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9` | 2026-12-10 |
+| Playwright / Vitest / Biome | `@playwright/test 1.65.2` / `vitest 4.1.12` / `@biomejs/biome 2.6.10` | 2026-12-10 |
 
 ## 10. Global "avoid" list
 
