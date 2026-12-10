@@ -1,0 +1,32 @@
+# Local agent, skills, and MCP configs (never commit)
+.agent/
+.agents/
+.claude/
+.cursor/
+.mcp.json
+START_HERE.md
+.grok
+
+# Environment & secrets
+.env*
+!.env.example
+
+# Rust / WASM
+target/
+pkg/
+
+# Node / pnpm / Vite
+node_modules/
+dist/
+.vite/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+skills-lock.json
