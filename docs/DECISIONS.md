@@ -49,7 +49,7 @@ Accepted · P4/P8. **Context:** OPFS + IndexedDB have no cross-store transaction
 Accepted · P6–P7. **Context:** two renderers drift (blends, color); fallbacks double testing. **Decision:** single WGSL pipeline; no WebGPU ⇒ unsupported screen. **Consequences:** + WYSIWYG; − excludes browsers/GPUs without WebGPU.
 
 ### ADR-0013 — Demux/mux library selection
-**Pending** · P5 spike. **Context:** WebCodecs has no container support. **Decision:** decided by P5-T01 spike across fixtures (candidate: Mediabunny; fallback: mp4box.js + muxer). Must support streaming mux, hard parse limits, VFR PTS. **Consequences:** blocks P5-T03.
+Accepted · P5 (see `docs/spikes/media-pipeline.md`). **Context:** WebCodecs has no container support. **Decision:** use `mediabunny` (`^1.66.6`, MPL-2.0) as the primary demux/mux library, with `mp4box` (BSD-3-Clause) as an optional ISOBMFF fallback behind our demux adapter interface. Enforce hard parse limits (max pixels, sample count, packet bytes, header read budget) in our media worker wrapper. **Consequences:** + single zero-dep TS library for MP4/MOV/WebM/MKV demux & streaming mux with VFR PTS; − hard limits must be enforced in our wrapper layer.
 
 ### ADR-0014 — AI = intents → deterministic expander → primitives; deterministic approval UI
 Accepted · P10. **Context:** model output is non-deterministic and attacker-influenced; `remove_silence`-style ops depend on analysis. **Decision:** the model only emits schema-validated *intents*; the engine runs analysis once, emits concrete primitives with base-revision coordinates, classifies risk, and renders the approval list from ops. Approval is required for all risk classes in v1. **Consequences:** + safe, replayable, auditable; − less "magic" autonomy.
@@ -84,6 +84,6 @@ Accepted · P0. **Context:** WebGPU/WebCodecs need a real browser on the host; W
 
 | Date | ADR/Item | Decision | Approved by |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-10 | ADR-0013 (P5-T01) | Option 1: `mediabunny` primary + `mp4box` optional ISOBMFF fallback | Owner |
 
 *(The agent records approvals here when the human grants an A2/A3 request; see `.agent/HUMAN_APPROVAL.md` §6.)*
