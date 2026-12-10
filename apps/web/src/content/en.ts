@@ -75,5 +75,12 @@ export const COPY = {
       "Your graphics setup doesn’t support WebGPU, which FrameForge needs for preview.",
     gpuUnavailableAction: "See requirements",
     opInvalid: "That edit isn’t possible here. Nothing was changed.",
+    exportFailed: "Export stopped at {percent}%. Your project is safe.",
+  },
+  toast: {
+    exportDone: "Export finished.",
+    exportShowFile: "Show file",
+    exportResume: "Resume",
+    exportStartOver: "Start over",
   },
 } as const;

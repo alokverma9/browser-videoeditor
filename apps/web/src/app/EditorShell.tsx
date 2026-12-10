@@ -1,6 +1,7 @@
 import {
   Activity,
   Copy,
+  Download,
   FolderPlus,
   Keyboard,
   Plus,
@@ -25,6 +26,10 @@ import {
   selectStateHash,
   useProjectStore,
 } from "../engine/store.js";
+import { checkResumableExport, startSequenceExport } from "../export/export-session.js";
+import type { ExportPresetId } from "../export/types.js";
+import { ExportDialog } from "../features/editor/ExportDialog.js";
+import { useExportStore } from "../features/editor/export-store.js";
 import { InspectorPanel } from "../features/editor/InspectorPanel.js";
 import { ShortcutSheet } from "../features/editor/ShortcutSheet.js";
 import { handleEditorKeyDown } from "../features/editor/shortcuts.js";
@@ -106,6 +111,7 @@ export function EditorShell() {
   });
 
   const sessionRef = useRef<PersistenceSession | null>(null);
+  const exportAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (status !== "ready" || sessionRef.current) return;
@@ -428,6 +434,22 @@ export function EditorShell() {
             <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
           <Button
+            variant="secondary"
+            onClick={() => {
+              if (activeProjectId) {
+                void checkResumableExport(activeProjectId).then((resumable) => {
+                  useExportStore.getState().setResumableJob(resumable);
+                });
+              }
+              useExportStore.getState().setOpen(true);
+            }}
+            disabled={activeSequence === null}
+            data-testid="btn-export-video"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            {COPY.action.export}
+          </Button>
+          <Button
             variant="ghost"
             onClick={() => setShowDiagnostics((prev) => !prev)}
             aria-expanded={showDiagnostics}
@@ -600,6 +622,27 @@ export function EditorShell() {
       </main>
 
       <ShortcutSheet open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      <ExportDialog
+        hasSequence={activeSequence !== null}
+        onStartExport={(presetId: ExportPresetId, resume: boolean) => {
+          if (!activeProjectId || !activeSequence) return;
+          exportAbortRef.current?.abort();
+          const controller = new AbortController();
+          exportAbortRef.current = controller;
+          void startSequenceExport({
+            projectId: activeProjectId,
+            sequence: activeSequence,
+            presetId,
+            resume,
+            signal: controller.signal,
+          }).catch(() => {
+            // Error state is recorded in useExportStore & TaskTray
+          });
+        }}
+        onCancelExport={() => {
+          exportAbortRef.current?.abort();
+        }}
+      />
       {contextMenu && (
         <ContextMenu
           x={contextMenu.x}

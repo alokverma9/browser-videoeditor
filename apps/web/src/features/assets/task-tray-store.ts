@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type MediaTaskKind = "hash" | "demux" | "waveform" | "thumbnails" | "proxy";
+export type MediaTaskKind = "hash" | "demux" | "waveform" | "thumbnails" | "proxy" | "export";
 export type MediaTaskStatus = "queued" | "running" | "done" | "canceled" | "error";
 
 export interface MediaTaskItem {
