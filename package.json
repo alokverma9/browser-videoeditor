@@ -16,7 +16,8 @@
     "lint:fix": "biome check --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "check": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo nextest run --workspace && pnpm lint && pnpm typecheck && pnpm test"
+    "check": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo nextest run --workspace && pnpm lint && pnpm typecheck && pnpm test",
+    "security:scan": "gitleaks detect --redact && cargo audit && cargo deny check && pnpm audit --audit-level=high"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
