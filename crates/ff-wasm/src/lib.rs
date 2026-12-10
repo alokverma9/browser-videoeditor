@@ -112,6 +112,20 @@ impl WasmEngine {
         self.state_hash_internal().map_err(|e| e.into_js_value())
     }
 
+    /// Exports the current project state as canonical JSON for checkpoints.
+    #[wasm_bindgen(js_name = exportSnapshot)]
+    pub fn export_snapshot(&self) -> Result<String, JsValue> {
+        self.export_snapshot_internal()
+            .map_err(|e| e.into_js_value())
+    }
+
+    /// Replays a persisted WAL op batch onto the engine without pushing undo history.
+    #[wasm_bindgen(js_name = applyReplay)]
+    pub fn apply_replay(&mut self, ops_json: &str) -> Result<String, JsValue> {
+        self.apply_replay_internal(ops_json)
+            .map_err(|e| e.into_js_value())
+    }
+
     /// Returns `true` if at least one undo step is available.
     #[wasm_bindgen(js_name = canUndo)]
     #[must_use]
@@ -204,6 +218,33 @@ impl WasmEngine {
     fn state_hash_internal(&self) -> Result<String, WasmError> {
         Ok(self.inner.state_hash()?.as_str().to_owned())
     }
+
+    fn export_snapshot_internal(&self) -> Result<String, WasmError> {
+        let bytes =
+            ff_timeline::canonical::to_canonical_bytes(self.inner.project()).map_err(|e| {
+                WasmError {
+                    code: "SERIALIZE_ERROR",
+                    message: e.to_string(),
+                }
+            })?;
+        String::from_utf8(bytes).map_err(|e| WasmError {
+            code: "SERIALIZE_ERROR",
+            message: e.to_string(),
+        })
+    }
+
+    fn apply_replay_internal(&mut self, ops_json: &str) -> Result<String, WasmError> {
+        let ops: Vec<Op> = serde_json::from_str(ops_json)?;
+        let patch = self.inner.apply(ops)?;
+        self.revision = self.revision.saturating_add(1);
+        let view = build_project_view(&self.inner, &self.history, self.revision)?;
+        let result = EnginePatchResult {
+            changed: true,
+            ops_hash: Some(patch.ops_hash.as_str().to_owned()),
+            view,
+        };
+        Ok(serde_json::to_string(&result)?)
+    }
 }
 
 #[cfg(test)]
@@ -275,5 +316,23 @@ mod tests {
             .err()
             .unwrap();
         assert_eq!(bad_id.code, "INVALID_ID");
+    }
+
+    #[test]
+    fn export_snapshot_and_apply_replay_match_state_hash() {
+        let mut engine = WasmEngine::create_empty_internal(PROJECT_ID, "Demo").unwrap();
+        let snap0 = engine.export_snapshot_internal().unwrap();
+        let ops_json = format!(
+            r#"[
+                {{"op":"create_sequence","seq_id":"{SEQ_ID}","settings":{{"name":"Main","timebase":{{"num":30,"den":1}},"width":1920,"height":1080}}}},
+                {{"op":"add_track","seq_id":"{SEQ_ID}","track_id":"{TRACK_ID}","kind":"video","name":"V1","index":0}}
+            ]"#
+        );
+        engine.dispatch_internal(&ops_json, None).unwrap();
+        let expected_hash = engine.state_hash_internal().unwrap();
+
+        let mut recovered = WasmEngine::from_project_json_internal(&snap0).unwrap();
+        recovered.apply_replay_internal(&ops_json).unwrap();
+        assert_eq!(recovered.state_hash_internal().unwrap(), expected_hash);
     }
 }
