@@ -28,6 +28,11 @@ import {
 } from "../engine/store.js";
 import { checkResumableExport, startSequenceExport } from "../export/export-session.js";
 import type { ExportPresetId } from "../export/types.js";
+import { AssetPanel, type AssetPanelItem } from "../features/assets/AssetPanel.js";
+import {
+  importMediaFiles,
+  loadProjectAssetItems,
+} from "../features/assets/asset-import-controller.js";
 import { ExportDialog } from "../features/editor/ExportDialog.js";
 import { useExportStore } from "../features/editor/export-store.js";
 import { InspectorPanel } from "../features/editor/InspectorPanel.js";
@@ -46,6 +51,7 @@ import {
 import { useTimelineStore } from "../features/timeline/timeline-store.js";
 import { checkBrowserCapabilities } from "../lib/capabilities.js";
 import { buildDiagnosticsBundle } from "../lib/diagnostics.js";
+import type { UserMediaError } from "../media/codec-probe.js";
 import type { AutosaveSnapshot } from "../storage/autosave.js";
 import type { ProjectRecord } from "../storage/idb.js";
 import type { LockMode } from "../storage/lock.js";
@@ -102,6 +108,8 @@ export function EditorShell() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [lockMode, setLockMode] = useState<LockMode>("acquiring");
   const [safeMode, setSafeMode] = useState(false);
+  const [assetItems, setAssetItems] = useState<AssetPanelItem[]>([]);
+  const [assetImportError, setAssetImportError] = useState<UserMediaError | null>(null);
   const [autosave, setAutosave] = useState<AutosaveSnapshot>({
     state: "idle",
     lastSavedAt: null,
@@ -142,6 +150,36 @@ export function EditorShell() {
   }, [status]);
 
   const capabilities = checkBrowserCapabilities();
+
+  const refreshAssets = useCallback(async () => {
+    const db = sessionRef.current?.getDb();
+    if (!db || !activeProjectId) {
+      setAssetItems([]);
+      return;
+    }
+    const items = await loadProjectAssetItems(activeProjectId, db);
+    setAssetItems(items);
+  }, [activeProjectId]);
+
+  useEffect(() => {
+    void refreshAssets();
+  }, [refreshAssets]);
+
+  const handleImportFiles = useCallback(
+    (files: FileList) => {
+      const db = sessionRef.current?.getDb();
+      if (!db || !activeProjectId) return;
+      setAssetImportError(null);
+      void importMediaFiles({
+        projectId: activeProjectId,
+        files,
+        db,
+        onRefresh: refreshAssets,
+        onError: (err) => setAssetImportError(err),
+      });
+    },
+    [activeProjectId, refreshAssets],
+  );
 
   const handleCreateProject = useCallback(
     async (customName?: string) => {
@@ -494,9 +532,15 @@ export function EditorShell() {
             onRename={(id, newName) => sessionRef.current?.renameProject(id, newName)}
             onDelete={(id) => sessionRef.current?.deleteProject(id)}
           />
-          <div className="border-t border-hairline pt-3 flex flex-col gap-2">
-            <h2 className="text-xs font-medium text-ink-muted">Assets</h2>
-            <p className="text-xs text-ink-subtle">{COPY.empty.assets}</p>
+          <div className="border-t border-hairline pt-2 flex-1 min-h-0">
+            <AssetPanel
+              items={assetItems}
+              importError={assetImportError}
+              onDismissImportError={() => setAssetImportError(null)}
+              onImportFiles={
+                activeProjectId && lockMode !== "read-only" ? handleImportFiles : undefined
+              }
+            />
           </div>
         </Panel>
 

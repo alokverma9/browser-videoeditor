@@ -195,6 +195,10 @@ export class PersistenceSession {
     await this.autosave?.flush();
   }
 
+  getDb(): StorageDb | null {
+    return this.db;
+  }
+
   private async closeActiveProject(): Promise<void> {
     await this.autosave?.flush().catch(() => {});
     this.autosave?.dispose();

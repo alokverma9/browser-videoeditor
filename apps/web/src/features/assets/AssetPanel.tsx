@@ -32,17 +32,34 @@ export function AssetPanel({
   onRelinkAsset,
 }: AssetPanelProps) {
   return (
-    <div className="flex h-full flex-col gap-3 p-3 text-sm text-text">
+    <section
+      aria-label="Media assets"
+      className="flex h-full flex-col gap-3 p-3 text-sm text-text"
+      onDragOver={(e) => {
+        if (onImportFiles) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!onImportFiles) return;
+        e.preventDefault();
+        if (e.dataTransfer.files.length > 0) {
+          onImportFiles(e.dataTransfer.files);
+        }
+      }}
+    >
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-medium text-text">Media Assets</h2>
         {onImportFiles ? (
-          <label className="cursor-pointer rounded bg-accent px-2.5 py-1 text-xs font-medium text-surface-0 hover:opacity-90">
+          <label
+            data-testid="btn-import-media"
+            className="cursor-pointer rounded bg-accent px-2.5 py-1 text-xs font-medium text-surface-0 hover:opacity-90"
+          >
             Import media
             <input
               type="file"
               multiple
               accept="video/*,audio/*"
               className="sr-only"
+              data-testid="input-import-media"
               onChange={(e) => {
                 if (e.target.files && e.target.files.length > 0) {
                   onImportFiles(e.target.files);
@@ -105,6 +122,6 @@ export function AssetPanel({
       )}
 
       <TaskTray />
-    </div>
+    </section>
   );
 }
