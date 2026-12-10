@@ -1,5 +1,15 @@
-import { Activity, Copy, FolderPlus, Plus, Redo2, ShieldAlert, Undo2 } from "lucide-react";
+import {
+  Activity,
+  Copy,
+  FolderPlus,
+  Keyboard,
+  Plus,
+  Redo2,
+  ShieldAlert,
+  Undo2,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { formatTickTimecode } from "../audio/mixer-core.js";
 import { COPY } from "../content/en.js";
 import { getEngineClient } from "../engine/engine-client.js";
 import {
@@ -15,6 +25,20 @@ import {
   selectStateHash,
   useProjectStore,
 } from "../engine/store.js";
+import { InspectorPanel } from "../features/editor/InspectorPanel.js";
+import { ShortcutSheet } from "../features/editor/ShortcutSheet.js";
+import { handleEditorKeyDown } from "../features/editor/shortcuts.js";
+import { PreviewPane } from "../features/preview/PreviewPane.js";
+import { getPlaybackController } from "../features/preview/playback-controller.js";
+import { usePlaybackStore } from "../features/preview/playback-store.js";
+import { TimelinePane } from "../features/timeline/TimelinePane.js";
+import {
+  buildRemoveItemOps,
+  buildSplitAtPlayheadOps,
+  buildTrimToPlayheadOps,
+  dispatchTimelineOps,
+} from "../features/timeline/timeline-ops.js";
+import { useTimelineStore } from "../features/timeline/timeline-store.js";
 import { checkBrowserCapabilities } from "../lib/capabilities.js";
 import { buildDiagnosticsBundle } from "../lib/diagnostics.js";
 import type { AutosaveSnapshot } from "../storage/autosave.js";
@@ -22,6 +46,7 @@ import type { ProjectRecord } from "../storage/idb.js";
 import type { LockMode } from "../storage/lock.js";
 import { PersistenceSession } from "../storage/session.js";
 import { Button } from "../ui/Button.js";
+import { ContextMenu, type ContextMenuItem } from "../ui/ContextMenu.js";
 import { Panel } from "../ui/Panel.js";
 import { ProjectLibrary } from "../ui/ProjectLibrary.js";
 import { ReadOnlyBanner } from "../ui/ReadOnlyBanner.js";
@@ -58,6 +83,12 @@ export function EditorShell() {
   const [previewHeightPct, setPreviewHeightPct] = useState(56);
   const [announcement, setAnnouncement] = useState("");
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    itemId: string | null;
+  } | null>(null);
   const [copiedDiag, setCopiedDiag] = useState(false);
 
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
@@ -183,6 +214,135 @@ export function EditorShell() {
     }
   }, []);
 
+  const activeSequence =
+    sequences.find((s) => s.id === useTimelineStore.getState().activeSequenceId) ??
+    sequences[0] ??
+    null;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const controller = getPlaybackController();
+      const selectedId = useTimelineStore.getState().primarySelectedItemId;
+      const playheadTick = usePlaybackStore.getState().playheadTick;
+      const readOnly = lockMode === "read-only";
+
+      handleEditorKeyDown(e, {
+        onTogglePlay: () => void controller.togglePlay(),
+        onShuttleReverse: () => void controller.shuttleReverse(),
+        onShuttleStop: () => controller.shuttleStop(),
+        onShuttleForward: () => void controller.shuttleForward(),
+        onStepFrames: (frames) => controller.stepFrames(frames),
+        onSplit: () => {
+          if (!activeSequence || !selectedId || readOnly) return;
+          const ops = buildSplitAtPlayheadOps(activeSequence, selectedId, playheadTick);
+          if (!ops) return;
+          const tc = formatTickTimecode(
+            playheadTick,
+            activeSequence.timebase.num,
+            activeSequence.timebase.den,
+          );
+          void dispatchTimelineOps(ops, `Clip split at ${tc}.`, sessionRef.current);
+        },
+        onRippleDelete: () => {
+          if (!activeSequence || !selectedId || readOnly) return;
+          const ops = buildRemoveItemOps(activeSequence, selectedId, "ripple");
+          if (ops) {
+            void dispatchTimelineOps(ops, "Ripple deleted selected item.", sessionRef.current).then(
+              (ok) => {
+                if (ok) useTimelineStore.getState().clearSelection();
+              },
+            );
+          }
+        },
+        onLiftDelete: () => {
+          if (!activeSequence || !selectedId || readOnly) return;
+          const ops = buildRemoveItemOps(activeSequence, selectedId, "lift");
+          if (ops) {
+            void dispatchTimelineOps(ops, "Lifted selected item.", sessionRef.current).then(
+              (ok) => {
+                if (ok) useTimelineStore.getState().clearSelection();
+              },
+            );
+          }
+        },
+        onTrimStartToPlayhead: () => {
+          if (!activeSequence || !selectedId || readOnly) return;
+          const ops = buildTrimToPlayheadOps(activeSequence, selectedId, "start", playheadTick);
+          if (ops) void dispatchTimelineOps(ops, "Trimmed start to playhead.", sessionRef.current);
+        },
+        onTrimEndToPlayhead: () => {
+          if (!activeSequence || !selectedId || readOnly) return;
+          const ops = buildTrimToPlayheadOps(activeSequence, selectedId, "end", playheadTick);
+          if (ops) void dispatchTimelineOps(ops, "Trimmed end to playhead.", sessionRef.current);
+        },
+        onUndo: () => {
+          if (canUndo && !readOnly) void handleUndo();
+        },
+        onRedo: () => {
+          if (canRedo && !readOnly) void handleRedo();
+        },
+        onToggleShortcutSheet: () => setShowShortcuts((prev) => !prev),
+        onEscape: () => {
+          setShowShortcuts(false);
+          setContextMenu(null);
+          useTimelineStore.getState().setTransientDrag(null);
+        },
+      });
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeSequence, canRedo, canUndo, handleRedo, handleUndo, lockMode]);
+
+  const contextMenuItems: ContextMenuItem[] = contextMenu
+    ? [
+        {
+          id: "ctx-split",
+          label: "Split at playhead",
+          shortcut: "S",
+          disabled: !activeSequence || !contextMenu.itemId || lockMode === "read-only",
+          onSelect: () => {
+            if (!activeSequence || !contextMenu.itemId) return;
+            const ops = buildSplitAtPlayheadOps(
+              activeSequence,
+              contextMenu.itemId,
+              usePlaybackStore.getState().playheadTick,
+            );
+            if (ops) void dispatchTimelineOps(ops, "Clip split.", sessionRef.current);
+          },
+        },
+        {
+          id: "ctx-ripple-del",
+          label: "Ripple delete",
+          shortcut: "Delete",
+          disabled: !activeSequence || !contextMenu.itemId || lockMode === "read-only",
+          onSelect: () => {
+            if (!activeSequence || !contextMenu.itemId) return;
+            const ops = buildRemoveItemOps(activeSequence, contextMenu.itemId, "ripple");
+            if (ops) {
+              void dispatchTimelineOps(ops, "Ripple deleted.", sessionRef.current).then((ok) => {
+                if (ok) useTimelineStore.getState().clearSelection();
+              });
+            }
+          },
+        },
+        {
+          id: "ctx-undo",
+          label: COPY.action.undo,
+          shortcut: "Ctrl+Z",
+          disabled: !canUndo || lockMode === "read-only",
+          onSelect: () => void handleUndo(),
+        },
+        {
+          id: "ctx-redo",
+          label: COPY.action.redo,
+          shortcut: "Ctrl+Shift+Z",
+          disabled: !canRedo || lockMode === "read-only",
+          onSelect: () => void handleRedo(),
+        },
+      ]
+    : [];
+
   return (
     <div className="h-full bg-canvas text-ink flex flex-col overflow-hidden">
       <div className="sr-only" aria-live="polite">
@@ -259,6 +419,15 @@ export function EditorShell() {
             <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
           <Button
+            variant="icon"
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            onClick={() => setShowShortcuts((prev) => !prev)}
+            data-testid="btn-shortcuts"
+          >
+            <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+          <Button
             variant="ghost"
             onClick={() => setShowDiagnostics((prev) => !prev)}
             aria-expanded={showDiagnostics}
@@ -323,20 +492,16 @@ export function EditorShell() {
           <Panel
             label="Preview"
             style={{ height: `${previewHeightPct}%` }}
-            className="shrink-0 p-3 justify-between"
+            className="shrink-0 p-3 gap-2"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between shrink-0">
               <h2 className="text-xs font-medium text-ink-muted">Preview</h2>
               <span className="text-xs font-mono text-ink-subtle">
                 {status === "ready" ? COPY.status.engineReady : COPY.status.loadingEngine}
               </span>
             </div>
-            <div className="flex-1 flex items-center justify-center border border-hairline rounded-md bg-canvas my-2">
-              <span className="text-xs text-ink-subtle">
-                {sequences.length > 0
-                  ? `${sequences[0]?.name} (${sequences[0]?.width}×${sequences[0]?.height})`
-                  : COPY.empty.timeline}
-              </span>
+            <div className="flex-1 min-h-0">
+              <PreviewPane sequence={activeSequence} />
             </div>
           </Panel>
 
@@ -349,8 +514,8 @@ export function EditorShell() {
             onChange={setPreviewHeightPct}
           />
 
-          <Panel label="Timeline" className="flex-1 p-3 gap-2">
-            <div className="flex items-center justify-between">
+          <Panel label="Timeline" className="flex-1 p-3 gap-2 min-h-0">
+            <div className="flex items-center justify-between shrink-0">
               <h2 className="text-xs font-medium text-ink-muted">Timeline</h2>
               <span className="text-xs font-mono text-ink-subtle" data-testid="sequence-count">
                 {sequences.length} {sequences.length === 1 ? "sequence" : "sequences"}
@@ -359,19 +524,15 @@ export function EditorShell() {
             {sequences.length === 0 ? (
               <p className="text-xs text-ink-subtle">{COPY.empty.timeline}</p>
             ) : (
-              <ul className="space-y-1.5 overflow-auto" data-testid="sequence-list">
-                {sequences.map((seq) => (
-                  <li
-                    key={seq.id}
-                    className="bg-surface-2 border border-hairline rounded-md px-2.5 py-2 text-xs flex items-center justify-between"
-                  >
-                    <span className="font-medium text-ink">{seq.name}</span>
-                    <span className="font-mono text-ink-muted">
-                      {seq.tracks.length} tracks · {seq.duration} ticks
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex-1 min-h-0">
+                <TimelinePane
+                  sequence={activeSequence}
+                  assets={view?.assets ?? {}}
+                  readOnly={lockMode === "read-only"}
+                  session={sessionRef.current}
+                  onOpenContextMenu={(pos) => setContextMenu(pos)}
+                />
+              </div>
             )}
           </Panel>
         </div>
@@ -391,21 +552,30 @@ export function EditorShell() {
           style={{ width: `${rightWidthPct}%` }}
           className="shrink-0 p-3 gap-3 overflow-auto"
         >
-          <h2 className="text-xs font-medium text-ink-muted">Engine state</h2>
-          <dl className="grid grid-cols-2 gap-y-1.5 text-xs">
-            <dt className="text-ink-subtle">Revision</dt>
-            <dd className="font-mono text-ink text-right" data-testid="project-revision">
-              {revision}
-            </dd>
-            <dt className="text-ink-subtle">State hash</dt>
-            <dd className="font-mono text-ink-muted text-right truncate" title={stateHash ?? ""}>
-              {stateHash ? `${stateHash.slice(0, 18)}…` : "—"}
-            </dd>
-            <dt className="text-ink-subtle">Isolated</dt>
-            <dd className="font-mono text-ink-muted text-right" data-testid="coi-status">
-              {String(capabilities.crossOriginIsolated)}
-            </dd>
-          </dl>
+          <h2 className="text-xs font-medium text-ink-muted">Inspector</h2>
+          <InspectorPanel
+            sequence={activeSequence}
+            readOnly={lockMode === "read-only"}
+            session={sessionRef.current}
+          />
+
+          <div className="border-t border-hairline pt-3 flex flex-col gap-2">
+            <h2 className="text-xs font-medium text-ink-muted">Engine state</h2>
+            <dl className="grid grid-cols-2 gap-y-1.5 text-xs">
+              <dt className="text-ink-subtle">Revision</dt>
+              <dd className="font-mono text-ink text-right" data-testid="project-revision">
+                {revision}
+              </dd>
+              <dt className="text-ink-subtle">State hash</dt>
+              <dd className="font-mono text-ink-muted text-right truncate" title={stateHash ?? ""}>
+                {stateHash ? `${stateHash.slice(0, 18)}…` : "—"}
+              </dd>
+              <dt className="text-ink-subtle">Isolated</dt>
+              <dd className="font-mono text-ink-muted text-right" data-testid="coi-status">
+                {String(capabilities.crossOriginIsolated)}
+              </dd>
+            </dl>
+          </div>
 
           {showDiagnostics && (
             <div className="border-t border-hairline pt-3 flex flex-col gap-2">
@@ -428,6 +598,16 @@ export function EditorShell() {
           )}
         </Panel>
       </main>
+
+      <ShortcutSheet open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={contextMenuItems}
+          onClose={() => setContextMenu(null)}
+        />
+      )}
     </div>
   );
 }

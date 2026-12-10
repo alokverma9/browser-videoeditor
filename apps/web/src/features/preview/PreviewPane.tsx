@@ -34,6 +34,7 @@ export function PreviewPane({ sequence }: PreviewPaneProps) {
     let cancelled = false;
     let compositor: WebGpuCompositor | null = null;
     let device: GPUDevice | null = null;
+    let canvasCtx: GPUCanvasContext | null = null;
     const controller = getPlaybackController();
 
     void (async () => {
@@ -66,6 +67,7 @@ export function PreviewPane({ sequence }: PreviewPaneProps) {
       });
 
       device = gpu.device;
+      canvasCtx = ctx;
       compositor = new WebGpuCompositor(gpu.device, gpu.presentationFormat);
       usePlaybackStore.getState().setGpuStatus("ready", null);
       controller.attachCompositor(compositor, ctx);
@@ -75,6 +77,7 @@ export function PreviewPane({ sequence }: PreviewPaneProps) {
       cancelled = true;
       controller.attachCompositor(null, null);
       compositor?.destroy();
+      canvasCtx?.unconfigure();
       device?.destroy();
     };
   }, []);

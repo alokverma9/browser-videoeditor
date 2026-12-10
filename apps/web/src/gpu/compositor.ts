@@ -234,10 +234,15 @@ export class WebGpuCompositor {
     pass.end();
     this.device.queue.submit([encoder.finish()]);
 
-    void this.device.queue.onSubmittedWorkDone().then(() => {
-      for (const tex of transientTextures) tex.destroy();
-      for (const buf of transientBuffers) buf.destroy();
-    });
+    void this.device.queue
+      .onSubmittedWorkDone()
+      .then(() => {
+        for (const tex of transientTextures) tex.destroy();
+        for (const buf of transientBuffers) buf.destroy();
+      })
+      .catch(() => {
+        // Device destroyed or lost before work completed
+      });
   }
 
   /**
@@ -339,11 +344,30 @@ export class WebGpuCompositor {
         GPUTextureUsage.RENDER_ATTACHMENT,
     });
 
-    this.device.queue.copyExternalImageToTexture(
-      { source: layer.source as GPUCopyExternalImageSource },
-      { texture: tex },
-      [w, h],
-    );
+    try {
+      this.device.queue.copyExternalImageToTexture(
+        { source: layer.source as GPUCopyExternalImageSource },
+        { texture: tex },
+        [w, h],
+      );
+    } catch {
+      // Fallback for OffscreenCanvas/HTMLCanvasElement when copyExternalImageToTexture is unsupported
+      if ("getContext" in layer.source && typeof layer.source.getContext === "function") {
+        const ctx2d = layer.source.getContext("2d") as
+          | OffscreenCanvasRenderingContext2D
+          | CanvasRenderingContext2D
+          | null;
+        if (ctx2d) {
+          const img = ctx2d.getImageData(0, 0, w, h);
+          this.device.queue.writeTexture(
+            { texture: tex },
+            img.data,
+            { bytesPerRow: w * 4, rowsPerImage: h },
+            [w, h, 1],
+          );
+        }
+      }
+    }
     return tex;
   }
 
