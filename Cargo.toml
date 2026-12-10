@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/ff-timeline",
+  "crates/ff-vcs",
+  "crates/ff-wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.88"
+repository = "https://github.com/alokverma9/browser-video-editor"
+
+[workspace.dependencies]
+ff-timeline = { path = "crates/ff-timeline" }
+ff-vcs = { path = "crates/ff-vcs" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+wasm-bindgen = "0.2.130"

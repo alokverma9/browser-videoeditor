@@ -1,0 +1,10 @@
+[package]
+name = "ff-timeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Deterministic timeline model, edit operations, and history for FrameForge"
+
+[dependencies]
+thiserror.workspace = true

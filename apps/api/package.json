@@ -1,0 +1,10 @@
+{
+  "name": "@frameforge/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "echo 'api placeholder — implemented in P11/P13'",
+    "test": "echo 'api placeholder — implemented in P11/P13'"
+  }
+}

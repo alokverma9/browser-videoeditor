@@ -1,0 +1,15 @@
+[package]
+name = "ff-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "WebAssembly facade for the FrameForge engine"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ff-timeline.workspace = true
+ff-vcs.workspace = true
+wasm-bindgen.workspace = true

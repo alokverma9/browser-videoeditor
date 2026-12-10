@@ -1,0 +1,10 @@
+{
+  "name": "@frameforge/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "echo 'web typecheck placeholder'",
+    "test": "echo 'web test placeholder'"
+  }
+}

@@ -1,0 +1,11 @@
+[package]
+name = "ff-vcs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Content-addressed version control core for FrameForge timelines"
+
+[dependencies]
+ff-timeline.workspace = true
+thiserror.workspace = true
