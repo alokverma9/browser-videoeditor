@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-frameforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-frameforge_dev_pg_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-frameforge}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ff_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-frameforge} -d $${POSTGRES_DB:-frameforge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:f0c756e741c11dc1f85618403c28c39915cd5618ce41437aac80dfdfc4579d6d
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_dev_pass}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - ff_minio:/data
+
+  minio-init:
+    image: pgsty/mc:latest@sha256:a06865b0188e26e91e710f38ade6025c71de209a90035607822f1518f949e6b9
+    depends_on:
+      - minio
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin_dev_pass}
+      FF_S3_BUCKET: ${FF_S3_BUCKET:-frameforge-dev}
+      FF_S3_ACCESS_KEY_ID: ${FF_S3_ACCESS_KEY_ID:-frameforge_dev_s3}
+      FF_S3_SECRET_ACCESS_KEY: ${FF_S3_SECRET_ACCESS_KEY:-frameforge_dev_s3_secret}
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\"; do
+        sleep 1;
+      done;
+      mc mb --ignore-existing \"local/$$FF_S3_BUCKET\";
+      mc admin user add local \"$$FF_S3_ACCESS_KEY_ID\" \"$$FF_S3_SECRET_ACCESS_KEY\" || true;
+      mc admin policy attach local readwrite --user \"$$FF_S3_ACCESS_KEY_ID\" || true;
+      exit 0;
+      "
+
+volumes:
+  ff_pgdata:
+  ff_minio:

@@ -9,6 +9,8 @@
   },
   "scripts": {
     "prepare": "lefthook install",
+    "dev:infra": "docker compose -f docker-compose.dev.yml up -d --wait",
+    "dev:infra:down": "docker compose -f docker-compose.dev.yml down",
     "build:wasm": "bash scripts/build-wasm.sh",
     "lint": "biome check . && pnpm -r --if-present lint",
     "lint:fix": "biome check --write .",

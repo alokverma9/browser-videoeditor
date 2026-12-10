@@ -26,7 +26,7 @@ No staging environment in v1 (cost/complexity). Preview checks happen locally an
 Why apps run on the host: WebGPU/WebCodecs need the real browser/GPU, HMR is faster, and `wrangler dev` runs the same runtime as production (ADR-0022).
 
 **Compose requirements (`docker-compose.dev.yml`, built in P0-T06)**
-- Images pinned by version tag **and** digest (recorded in TECH_STACK §9); `restart: unless-stopped`.
+- Images pinned by version tag **and** digest (recorded in TECH_STACK §9): `postgres:17-alpine`, `cgr.dev/chainguard/minio`, and `pgsty/mc` for one-shot bucket/user init; `restart: unless-stopped`.
 - Ports published only on `127.0.0.1`; no default credentials reused anywhere else.
 - Named volumes (`ff_pgdata`, `ff_minio`); healthchecks for both services; `minio-init` creates the bucket and a restricted dev user.
 - Env from `.env` (untracked); `.env.example` committed with dummy values.
