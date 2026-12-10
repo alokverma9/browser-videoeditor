@@ -9,6 +9,7 @@
   },
   "scripts": {
     "prepare": "lefthook install",
+    "dev": "pnpm --filter @frameforge/web dev",
     "dev:infra": "docker compose -f docker-compose.dev.yml up -d --wait",
     "dev:infra:down": "docker compose -f docker-compose.dev.yml down",
     "build:wasm": "bash scripts/build-wasm.sh",
