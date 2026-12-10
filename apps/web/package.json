@@ -38,6 +38,6 @@
     "@webgpu/types": "^0.1.74",
     "fake-indexeddb": "^6.2.9",
     "vite": "^8.0.1",
-    "vitest": "^4.1.0"
+    "vitest": "^5.1.2"
   }
 }
