@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "id": "01936b8a-7c20-7000-8000-000000000001",
+  "name": "Sample v1 Timeline",
+  "assets": {
+    "01936b8a-7c20-7000-8000-000000000010": {
+      "id": "01936b8a-7c20-7000-8000-000000000010",
+      "kind": "video_audio",
+      "duration": 7056000000,
+      "source_timebase": {
+        "num": 1,
+        "den": 90000
+      },
+      "width": 1920,
+      "height": 1080,
+      "content_hash": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "missing": false
+    }
+  },
+  "sequences": [
+    {
+      "id": "01936b8a-7c20-7000-8000-000000000020",
+      "name": "Main 1080p30",
+      "timebase": {
+        "num": 30,
+        "den": 1
+      },
+      "width": 1920,
+      "height": 1080,
+      "tracks": [
+        {
+          "id": "01936b8a-7c20-7000-8000-000000000030",
+          "kind": "video",
+          "name": "V1",
+          "items": [
+            {
+              "type": "clip",
+              "id": "01936b8a-7c20-7000-8000-000000000040",
+              "asset_id": "01936b8a-7c20-7000-8000-000000000010",
+              "source_range": {
+                "start": 0,
+                "end": 1411200000
+              },
+              "duration": 1411200000,
+              "linked_to": "01936b8a-7c20-7000-8000-000000000042",
+              "props": {
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scale_x": 1000000,
+                  "scale_y": 1000000,
+                  "rotation_micro_deg": 0
+                },
+                "opacity": 1000000,
+                "crop": {
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "gain": 0,
+                "effects": [],
+                "fade_in": 0,
+                "fade_out": 0
+              }
+            },
+            {
+              "type": "gap",
+              "id": "01936b8a-7c20-7000-8000-000000000041",
+              "duration": 705600000
+            }
+          ],
+          "transitions": [],
+          "flags": {
+            "muted": false,
+            "solo": false,
+            "locked": false,
+            "hidden": false
+          }
+        },
+        {
+          "id": "01936b8a-7c20-7000-8000-000000000031",
+          "kind": "audio",
+          "name": "A1",
+          "items": [
+            {
+              "type": "clip",
+              "id": "01936b8a-7c20-7000-8000-000000000042",
+              "asset_id": "01936b8a-7c20-7000-8000-000000000010",
+              "source_range": {
+                "start": 0,
+                "end": 1411200000
+              },
+              "duration": 1411200000,
+              "linked_to": "01936b8a-7c20-7000-8000-000000000040",
+              "props": {
+                "transform": {
+                  "x": 0,
+                  "y": 0,
+                  "scale_x": 1000000,
+                  "scale_y": 1000000,
+                  "rotation_micro_deg": 0
+                },
+                "opacity": 1000000,
+                "crop": {
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0,
+                  "left": 0
+                },
+                "gain": -3000,
+                "effects": [],
+                "fade_in": 0,
+                "fade_out": 0
+              }
+            }
+          ],
+          "transitions": [],
+          "flags": {
+            "muted": false,
+            "solo": false,
+            "locked": false,
+            "hidden": false
+          }
+        },
+        {
+          "id": "01936b8a-7c20-7000-8000-000000000032",
+          "kind": "caption",
+          "name": "C1",
+          "items": [
+            {
+              "type": "caption",
+              "id": "01936b8a-7c20-7000-8000-000000000043",
+              "caption_id": "01936b8a-7c20-7000-8000-000000000050",
+              "duration": 1411200000,
+              "text": "Hello FrameForge",
+              "style_ref": "bold-lower"
+            }
+          ],
+          "transitions": [],
+          "flags": {
+            "muted": false,
+            "solo": false,
+            "locked": false,
+            "hidden": false
+          }
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "default_sequence_id": "01936b8a-7c20-7000-8000-000000000020",
+    "audio_sample_rate": 48000
+  }
+}

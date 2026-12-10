@@ -6,6 +6,7 @@ pub mod fixed;
 pub mod id;
 pub mod invariants;
 pub mod limits;
+pub mod migrate;
 pub mod model;
 pub mod time;
 
