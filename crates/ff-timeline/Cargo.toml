@@ -16,7 +16,12 @@ thiserror.workspace = true
 uuid = { version = "1.16", default-features = false, features = ["serde"] }
 
 [dev-dependencies]
+criterion = "0.5"
 proptest = "1.6"
+
+[[bench]]
+name = "timeline_ops"
+harness = false
 
 [lints]
 workspace = true
