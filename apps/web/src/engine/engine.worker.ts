@@ -1,13 +1,6 @@
-import init, { ping } from "../wasm/pkg/ff_wasm.js";
-
-export interface PingRequest {
-  id: number;
-  type: "ping";
-}
-
-export type EngineResponse =
-  | { id: number; type: "pong"; version: string }
-  | { id: number; type: "error"; message: string };
+import { ENGINE_PROTOCOL_VERSION } from "@frameforge/schemas";
+import init, { Engine, ping } from "../wasm/pkg/ff_wasm.js";
+import { createEngineMessageHandler, type WasmBindings } from "./worker-handler.js";
 
 let readyPromise: Promise<void> | null = null;
 
@@ -20,26 +13,36 @@ function ensureInitialized(): Promise<void> {
   return readyPromise;
 }
 
-self.addEventListener("message", async (event: MessageEvent<PingRequest>) => {
-  const { id, type } = event.data;
-  if (type !== "ping") {
-    const response: EngineResponse = {
-      id,
-      type: "error",
-      message: `Unknown request type: ${String(type)}`,
-    };
-    self.postMessage(response);
-    return;
-  }
+const bindings: WasmBindings = {
+  ensureInitialized,
+  ping,
+  createEmpty: (projectId, name) => Engine.createEmpty(projectId, name),
+  fromProjectJson: (projectJson) => new Engine(projectJson),
+};
 
-  try {
-    await ensureInitialized();
-    const version = ping();
-    const response: EngineResponse = { id, type: "pong", version };
-    self.postMessage(response);
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : String(err);
-    const response: EngineResponse = { id, type: "error", message };
-    self.postMessage(response);
-  }
+const handler = createEngineMessageHandler(bindings, (msg) => {
+  self.postMessage(msg);
 });
+
+self.addEventListener("message", (event: MessageEvent<unknown>) => {
+  void handler.handleRequest(event.data);
+});
+
+void ensureInitialized()
+  .then(() => {
+    self.postMessage({
+      protocolVersion: ENGINE_PROTOCOL_VERSION,
+      kind: "event",
+      event: "ready",
+      version: ping(),
+    });
+  })
+  .catch((err: unknown) => {
+    self.postMessage({
+      protocolVersion: ENGINE_PROTOCOL_VERSION,
+      kind: "event",
+      event: "engineError",
+      code: "WASM_INIT_FAILED",
+      message: err instanceof Error ? err.message : String(err),
+    });
+  });
