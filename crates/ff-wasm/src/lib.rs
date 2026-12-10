@@ -5,6 +5,7 @@
 //! lives in `ff-timeline`.
 
 pub mod error;
+pub mod vcs;
 pub mod view;
 
 use std::sync::Once;
@@ -138,6 +139,13 @@ impl WasmEngine {
     #[must_use]
     pub fn can_redo(&self) -> bool {
         self.history.can_redo()
+    }
+
+    /// Prepares a canonical VCS commit bundle from the current engine state.
+    #[wasm_bindgen(js_name = prepareCommitBundle)]
+    pub fn prepare_commit_bundle(&self, input_json: &str) -> Result<String, JsValue> {
+        vcs::prepare_commit_bundle_internal(self.inner.project(), input_json)
+            .map_err(|e| e.into_js_value())
     }
 }
 
