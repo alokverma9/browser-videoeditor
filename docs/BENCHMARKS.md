@@ -72,3 +72,11 @@ Measured on local Linux development hardware (`export.bench.test.ts` and `parity
 | Export pipeline throughput (`6s @ 30fps`, 180 frames + 48 kHz stereo audio + fragmented MP4 mux) | **35.43 ms** (**169.4× realtime**) | ≥ 1× realtime | Frame eval + `mixAudioBlock` + `StreamingMp4Muxer` (`StreamTarget`, zero whole-file RAM buffer) |
 | Preview vs export frame parity (`compareRgbaFrames`) | **≤ 2 / 255** | ≤ 6 / 255 | Shared `WebGpuCompositor` + `evaluateFrameAtTick` |
 | A/V sync offset (`measureAvSyncOffsetFrames`, start/middle/end) | **0.00 frames** | ≤ ±1 frame | Deterministic `computeFrameTick` + `ticksToSamples` |
+
+## Phase 8 — Version Control (`crates/ff-vcs`)
+
+Measured on local Linux development hardware (`cargo bench -p ff-vcs`, `vcs_create_commit_5k_items`):
+
+| Metric | Measured | Budget | Notes |
+|---|---|---|---|
+| `create_commit` on 5,000-item project (`median`) | **86.59 ms** (`[84.81 ms, 88.70 ms]`) | — | Invariant validation + RFC 8785 JCS encode + SHA-256 + `InMemoryObjectStore` put |

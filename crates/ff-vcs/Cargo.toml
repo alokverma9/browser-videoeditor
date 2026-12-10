@@ -17,5 +17,9 @@ thiserror.workspace = true
 criterion = "0.5"
 proptest = "1.6"
 
+[[bench]]
+name = "vcs_commit"
+harness = false
+
 [lints]
 workspace = true
