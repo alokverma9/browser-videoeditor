@@ -127,7 +127,7 @@ export function EditorShell() {
       {/* Top Bar */}
       <header className="h-11 shrink-0 bg-surface-1 border-b border-hairline px-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-semibold text-sm tracking-tight text-ink">{COPY.brand.name}</span>
+          <h1 className="font-semibold text-sm tracking-tight text-ink">{COPY.brand.name}</h1>
           <span className="text-hairline-strong" aria-hidden="true">
             /
           </span>
@@ -207,7 +207,7 @@ export function EditorShell() {
       )}
 
       {/* Main 3-column workspace */}
-      <div className="flex-1 min-h-0 flex p-2 gap-1">
+      <main className="flex-1 min-h-0 flex p-2 gap-1">
         {/* Left panel: Assets / AI */}
         <Panel
           label="Assets and assistant"
@@ -336,7 +336,7 @@ export function EditorShell() {
             </div>
           )}
         </Panel>
-      </div>
+      </main>
     </div>
   );
 }

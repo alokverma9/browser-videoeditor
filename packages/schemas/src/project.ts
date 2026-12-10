@@ -1,3 +1,4 @@
+import "./config.js";
 import { z } from "zod";
 
 /** UUIDv7 (or standard UUID) identifier string. */

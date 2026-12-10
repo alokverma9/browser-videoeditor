@@ -30,3 +30,12 @@ Measured via `scripts/build-wasm.sh` (`cargo build --release --target wasm32-unk
 | Pre-`wasm-opt` | 997,671 B | — | `ff-wasm` + `ff-timeline` |
 | Post-`wasm-opt -Oz` | **712,424 B** (~696 KiB) | 1,048,576 B (1 MiB) | Enforced in `scripts/build-wasm.sh` (`FF_WASM_MAX_BYTES`) |
 | Gzipped (`wasm-opt -Oz`) | **253,493 B** (~248 KiB) | — | Over-the-wire transfer size |
+
+## Phase 3 — Web Shell Production Bundle (`vite build`)
+
+| Asset | Raw Size | Gzipped | Budget | Notes |
+|---|---|---|---|---|
+| `index.js` (editor shell) | 324.34 kB | **98.01 kB** | ≤ 450 KB gz | React 19, Zustand, Zod, Lucide |
+| `index.css` (Tailwind 4 + tokens) | 37.20 kB | **17.70 kB** | — | Self-hosted Inter + JetBrains Mono |
+| `engine.worker.js` | 113.41 kB | — | — | Dedicated Web Worker + Zod RPC |
+| `ff_wasm_bg.wasm` | 712.42 kB | **256.45 kB** | ≤ 1 MiB raw | Loaded lazily in `engine.worker.ts` |

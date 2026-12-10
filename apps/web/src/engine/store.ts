@@ -82,6 +82,8 @@ export function connectEngineClient(client: EngineClient): () => void {
   });
 }
 
+const EMPTY_SEQUENCES: readonly SequenceView[] = [];
+
 // Selectors
 export const selectEngineStatus = (s: ProjectProjectionState) => s.status;
 export const selectEngineVersion = (s: ProjectProjectionState) => s.engineVersion;
@@ -90,7 +92,7 @@ export const selectProjectName = (s: ProjectProjectionState) => s.view?.name ?? 
 export const selectRevision = (s: ProjectProjectionState) => s.view?.revision ?? 0;
 export const selectStateHash = (s: ProjectProjectionState) => s.view?.stateHash ?? null;
 export const selectSequences = (s: ProjectProjectionState): readonly SequenceView[] =>
-  s.view?.sequences ?? [];
+  s.view?.sequences ?? EMPTY_SEQUENCES;
 export const selectSequenceById =
   (seqId: string) =>
   (s: ProjectProjectionState): SequenceView | undefined =>
