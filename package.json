@@ -21,7 +21,7 @@
     "security:scan": "gitleaks detect --redact && cargo audit && cargo deny check && pnpm audit --audit-level=high"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "lefthook": "^2.3.2",
