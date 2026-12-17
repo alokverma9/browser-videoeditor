@@ -16,7 +16,7 @@ thiserror.workspace = true
 uuid = { version = "1.16", default-features = false, features = ["serde"] }
 
 [dev-dependencies]
-criterion = "0.5"
+criterion = "0.8"
 proptest = "1.6"
 
 [[bench]]
